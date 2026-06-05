@@ -1,8 +1,7 @@
 const NotFound = () => {
     return (
         <div>
-            <h1>NotFound</h1>
-            <p>Page not found</p>
+            <h1>Page not found</h1>
             <a href="/">Go to Home</a>
         </div>
     );
