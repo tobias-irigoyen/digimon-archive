@@ -7,13 +7,13 @@ type Digimon = {
 };
 
 function Digimons() {
-  const [creatures, setCreatures] = useState<Digimon[]>([]);
+  const [digimons, setdigimons] = useState<Digimon[]>([]);
   const [page, setPage] = useState(0);
   const [totalPages, setTotalPages] = useState(0);
   const [loading, setLoading] = useState(true);
 
   useEffect(() => {
-    const fetchCreatures = async () => {
+    const fetchdigimons = async () => {
       try {
         setLoading(true);
 
@@ -23,7 +23,7 @@ function Digimons() {
 
         const data = await response.json();
 
-        setCreatures(data.content);
+        setdigimons(data.content);
         setTotalPages(data.pageable.totalPages);
       } catch (error) {
         console.error("Error: Can't get Digimon:", error);
@@ -32,7 +32,7 @@ function Digimons() {
       }
     };
 
-    fetchCreatures();
+    fetchdigimons();
   }, [page]);
 
   const pagesPerBlock = 5;
@@ -64,7 +64,7 @@ function Digimons() {
 
   return (
     <div className="max-w-6xl mx-auto py-8">
-      <h1 className="text-4xl font-bold text-center mb-8">Digimon Creatures</h1>
+      <h1 className="text-4xl font-bold text-center mb-8">Digimon digimons</h1>
 
       <div className="flex justify-center items-center gap-2 mb-10">
         <button
@@ -117,19 +117,19 @@ function Digimons() {
         </div>
       ) : (
         <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5 gap-6">
-          {creatures.map((creature) => (
+          {digimons.map((digimon) => (
             <div
-              key={creature.id}
+              key={digimon.id}
               className="bg-white rounded-xl border shadow-sm p-4 flex flex-col items-center hover:shadow-md transition"
             >
               <img
-                src={creature.image}
-                alt={creature.name}
+                src={digimon.image}
+                alt={digimon.name}
                 className="w-40 h-40 object-contain mb-4"
               />
 
               <h3 className="text-lg font-semibold text-center">
-                {creature.name}
+                {digimon.name}
               </h3>
             </div>
           ))}
