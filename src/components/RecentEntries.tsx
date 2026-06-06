@@ -62,7 +62,7 @@ const RecentEntries = () => {
     }, []);
 
     return (
-        <section className="max-w-7xl mx-auto py-[200px]">
+        <section className="max-w-7xl mx-auto py-[100px]">
             <h2 className="hanken-grotesk text-[2rem] font-semibold">Recent Archival Entries</h2>
             <p className="hanken-grotesk text-[var(--body-and-label-color)] mb-6">Authenticated data streams from the primary network layer.</p>
 

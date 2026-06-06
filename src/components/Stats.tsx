@@ -1,6 +1,6 @@
 const Stats = () => {
     return (
-        <section>
+        <section className="py-[20px] border-b border-gray-200">
             <h2 className="sr-only">Stats</h2>
             <div className="flex justify-between max-w-7xl mx-auto py-4">
                 <div className="flex flex-col items-center justify-center">
