@@ -58,7 +58,7 @@ const DigimonTableCard = ({
 
       <div className="flex flex-wrap items-center justify-center gap-2">
         {levels?.map((level) => (
-          <div key={level.id} className="mr-2">
+          <div key={level.id} className="mr-2 flex flex-col items-start justify-start">
             <h4 className="hanken-grotesk uppercase text-[0.75rem] font-semibold text-[var(--neutral-color)] mb-2">
               Level
             </h4>
@@ -70,7 +70,7 @@ const DigimonTableCard = ({
           </div>
         ))}
         <div>
-          <div>
+          <div className="mr-2 flex flex-col items-start justify-start">
             {attributes.length > 0 ? (
               <h4 className="hanken-grotesk uppercase text-[0.75rem] font-semibold text-[var(--neutral-color)] mb-2">
                 Attribute
@@ -80,9 +80,8 @@ const DigimonTableCard = ({
             )}
             <div className="flex flex-wrap items-center justify-center gap-2">
               {attributes?.map((attribute) => (
-                <div>
+                <div key={attribute.id}>
                 <span
-                  key={attribute.id}
                   className="jetbrains-mono text-[0.7rem] leading-none border border-[var(--neutral-color)] p-1 hover:bg-black hover:text-white transition-colors"
                 >
                   {attribute.attribute}

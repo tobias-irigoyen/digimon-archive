@@ -50,7 +50,7 @@ const DigimonGridCard = ({
         #00{number}
       </span>
 
-      <h3 className="hanken-grotesk uppercase text-[1.25rem] mb-3">{name}</h3>
+      <h3 className="hanken-grotesk uppercase text-[1.125rem] mb-3">{name}</h3>
 
       <div className="flex flex-wrap gap-4">
         {levels?.map((level) => (
