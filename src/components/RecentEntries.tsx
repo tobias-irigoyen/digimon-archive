@@ -1,5 +1,5 @@
-import { useEffect, useState } from "react";
-import DigimonCard from "./DigimonCard";
+import { useEffect, useState, useContext } from "react";
+import DigimonCard from "./DigimonGridCard";
 
 type Attribute = {
     id: number;
@@ -62,8 +62,8 @@ const RecentEntries = () => {
     }, []);
 
     return (
-        <section className="max-w-7xl mx-auto py-[100px]">
-            <h2 className="hanken-grotesk text-[2rem] font-semibold">Recent Archival Entries</h2>
+        <section className="max-w-6xl mx-auto py-[100px]">
+            <h2 className="hanken-grotesk text-[2rem] font-bold">Recent Archival Entries</h2>
             <p className="hanken-grotesk text-[var(--body-and-label-color)] mb-6">Authenticated data streams from the primary network layer.</p>
 
             {loading ? (
@@ -80,6 +80,7 @@ const RecentEntries = () => {
                             number={digimon.id}
                             attributes={digimon.attributes}
                             levels={digimon.levels}
+                            viewMode="grid"
                         />
                     ))}
                 </div>

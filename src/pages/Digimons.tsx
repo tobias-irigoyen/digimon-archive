@@ -1,142 +1,330 @@
-import { useEffect, useState } from "react";
+import { useState, useEffect, useMemo } from "react";
+import DigimonGridCard from "../components/DigimonGridCard";
+import DigimonTableCard from "../components/DigimonTableCard";
+import {
+  LoaderCircle,
+  ChevronLeft,
+  ChevronRight,
+  ChevronsLeft,
+  ChevronsRight,
+  Grid2x2,
+  TableProperties,
+} from "lucide-react";
+
+type Attribute = {
+  id: number;
+  attribute: string;
+};
+
+type Level = {
+  id: number;
+  level: string;
+};
 
 type Digimon = {
   id: number;
   name: string;
   image: string;
+  href: string;
+  attributes: Attribute[];
+  levels: Level[];
+  viewMode: "grid" | "table";
 };
 
-function Digimons() {
-  const [digimons, setdigimons] = useState<Digimon[]>([]);
+type PageInfo = {
+  currentPage: number;
+  totalPages: number;
+};
+
+const Digimons2 = () => {
+  const [digimons, setDigimons] = useState<Digimon[]>([]);
   const [page, setPage] = useState(0);
-  const [totalPages, setTotalPages] = useState(0);
+  const [pageInfo, setPageInfo] = useState<PageInfo | null>(null);
   const [loading, setLoading] = useState(true);
+  const [error, setError] = useState<string | null>(null);
+  const [viewMode, setViewMode] = useState<"grid" | "table">("grid");
+  const [selectedAttribute, setSelectedAttribute] = useState("all");
+  const pagesPerBlock = 5;
+  const currentBlock = Math.floor(page / pagesPerBlock);
+  const startPage = currentBlock * pagesPerBlock;
+  const visiblePages = Array.from(
+    { length: Math.min(pagesPerBlock, pageInfo?.totalPages ?? 0) },
+    (_, index) => startPage + index,
+  ).filter((pageNumber) => pageNumber < (pageInfo?.totalPages ?? 0));
+
+const filteredDigimons = useMemo(() => {
+  return selectedAttribute === "all"
+    ? digimons
+    : digimons.filter((digimon) =>
+        digimon.attributes.some(
+          (attribute) => attribute.attribute === selectedAttribute
+        )
+      )
+}, [digimons, selectedAttribute]);
+
 
   useEffect(() => {
-    const fetchdigimons = async () => {
+    async function fetchData() {
       try {
         setLoading(true);
+        setError(null);
 
         const response = await fetch(
-          `https://digi-api.com/api/v1/digimon?page=${page}&pageSize=10`,
+          `https://digi-api.com/api/v1/digimon?page=${page}&pageSize=20`,
         );
+
+        if (!response.ok) {
+          throw new Error("Error obtaining Digimons");
+        }
 
         const data = await response.json();
 
-        setdigimons(data.content);
-        setTotalPages(data.pageable.totalPages);
-      } catch (error) {
-        console.error("Error: Can't get Digimon:", error);
+        const digimonsWithDetails: Digimon[] = await Promise.all(
+          data.content.map(
+            async (digimon: Omit<Digimon, "attributes" | "levels">) => {
+              const detailResponse = await fetch(digimon.href);
+
+              if (!detailResponse.ok) {
+                throw new Error(`Error obtaining details for ${digimon.name}`);
+              }
+
+              const detailData = await detailResponse.json();
+
+              return {
+                ...digimon,
+                attributes: detailData.attributes ?? [],
+                levels: detailData.levels ?? [],
+              };
+            },
+          ),
+        );
+
+        setDigimons(digimonsWithDetails);
+        setPageInfo(data.pageable);
+        console.log(data.pageable);
+      } catch (err) {
+        setError(err instanceof Error ? err.message : "An error occurred");
       } finally {
         setLoading(false);
       }
-    };
+    }
 
-    fetchdigimons();
+    fetchData();
   }, [page]);
 
-  const pagesPerBlock = 5;
-
-  const currentBlock = Math.floor(page / pagesPerBlock);
-  const startPage = currentBlock * pagesPerBlock;
-  const endPage = Math.min(startPage + pagesPerBlock - 1, totalPages - 1);
-
-  const visiblePages = [];
-
-  for (let i = startPage; i <= endPage; i++) {
-    visiblePages.push(i);
-  }
-
-  const goToPrevBlock = () => {
-    const previousBlockStart = Math.max(0, (currentBlock - 1) * pagesPerBlock);
-
-    setPage(previousBlockStart);
-  };
-
-  const goToNextBlock = () => {
-    const nextBlockStart = Math.min(
-      totalPages - 1,
-      (currentBlock + 1) * pagesPerBlock,
-    );
-
-    setPage(nextBlockStart);
-  };
-
   return (
-    <div className="max-w-6xl mx-auto py-8">
-      <h1 className="text-4xl font-bold text-center mb-8">Digimon digimons</h1>
-
-      <div className="flex justify-center items-center gap-2 mb-10">
-        <button
-          id="go-to-prev"
-          onClick={goToPrevBlock}
-          disabled={currentBlock === 0}
-          className="px-4 py-2 border rounded-md disabled:opacity-40 disabled:cursor-not-allowed hover:bg-gray-100 transition"
-        >
-          ←←
-        </button>
-        <button
-          onClick={() => setPage((prev) => Math.max(0, prev - 1))}
-          disabled={page === 0}
-          className="px-4 py-2 border rounded-md disabled:opacity-40 disabled:cursor-not-allowed hover:bg-gray-100 transition"
-        >
-          ←
-        </button>
-
-        {visiblePages.map((pageNumber) => (
+    <section className="max-w-6xl mx-auto py-[100px]">
+      <h2 className="hanken-grotesk text-[2.75rem] font-bold">
+        Archive Entries
+      </h2>
+      <p className="hanken-grotesk text-[var(--body-and-label-color)] mb-[100px] max-w-[50%]">
+        {" "}
+        A meticulously curated database of digital lifeforms. Access
+        high-fidelity records of entity classifications, evolutionary paths, and
+        archival metadata.{" "}
+      </p>
+      <div className="flex justify-between items-center gap-4 mb-6 bg-white px-4 py-6 rounded-md border border-gray-300">
+        <div className="flex justify-center items-center mx-auto gap-4">
           <button
-            key={pageNumber}
-            onClick={() => setPage(pageNumber)}
-            className={`w-10 h-10 rounded-md border transition ${ page === pageNumber ? "bg-blue-600 text-white border-blue-600" : "bg-white hover:bg-gray-100 border-gray-300"}`}
+            disabled={page === 0}
+            onClick={() => setPage(0)}
+            className="p-1 border border-gray-300 rounded-md cursor-pointer hover:bg-[var(--secondary-color)] hover:text-white hover:border-[var(--secondary-color)]"
           >
-            {pageNumber + 1}
+            <ChevronsLeft />
           </button>
-        ))}
-
-        <button
-          onClick={() => setPage((prev) => Math.min(totalPages - 1, prev + 1))}
-          disabled={page === totalPages - 1}
-          className="px-4 py-2 border rounded-md disabled:opacity-40 disabled:cursor-not-allowed hover:bg-gray-100 transition"
-        >
-          →
-        </button>
-
-        <button
-          id="go-to-next"
-          onClick={goToNextBlock}
-          disabled={endPage >= totalPages - 1}
-          className="px-4 py-2 border rounded-md disabled:opacity-40 disabled:cursor-not-allowed hover:bg-gray-100 transition"
-        >
-          →→
-        </button>
+          <button
+            disabled={page === 0}
+            onClick={() => setPage((prev) => prev - 1)}
+            className="p-1 border border-gray-300 rounded-md cursor-pointer hover:bg-[var(--secondary-color)] hover:text-white hover:border-[var(--secondary-color)]"
+          >
+            <ChevronLeft />
+          </button>
+          {visiblePages.map((pageNumber) => (
+            <button
+              key={pageNumber}
+              onClick={() => setPage(pageNumber)}
+              className={
+                page === pageNumber
+                  ? "font-bold border px-3 py-1 bg-[var(--secondary-color)] text-white rounded-md"
+                  : "px-3 py-1 border border-gray-300 rounded-md cursor-pointer hover:bg-[var(--secondary-color)] hover:text-white hover:border-[var(--secondary-color)]"
+              }
+            >
+              {pageNumber + 1}
+            </button>
+          ))}
+          <button
+            disabled={pageInfo ? page >= pageInfo.totalPages - 1 : true}
+            onClick={() => setPage((prev) => prev + 1)}
+            className="p-1 border border-gray-300 rounded-md cursor-pointer hover:bg-[var(--secondary-color)] hover:text-white hover:border-[var(--secondary-color)]"
+          >
+            <ChevronRight />
+          </button>
+          <button
+            disabled={pageInfo ? page >= pageInfo.totalPages - 1 : true}
+            onClick={() => pageInfo && setPage(pageInfo.totalPages - 1)}
+            className="p-1 border border-gray-300 rounded-md cursor-pointer hover:bg-[var(--secondary-color)] hover:text-white hover:border-[var(--secondary-color)]"
+          >
+            <ChevronsRight />
+          </button>
+        </div>
       </div>
 
-      {loading ? (
-        <div className="flex justify-center">
-          <p className="text-lg">Cargando...</p>
-        </div>
-      ) : (
-        <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5 gap-6">
-          {digimons.map((digimon) => (
-            <div
-              key={digimon.id}
-              className="bg-white rounded-xl border shadow-sm p-4 flex flex-col items-center hover:shadow-md transition"
-            >
-              <img
-                src={digimon.image}
-                alt={digimon.name}
-                className="w-40 h-40 object-contain mb-4"
-              />
-
-              <h3 className="text-lg font-semibold text-center">
-                {digimon.name}
-              </h3>
-            </div>
-          ))}
+      {loading && (
+        <div className="flex justify-center items-center">
+          <i className="block my-8 mx-auto">
+            <LoaderCircle className="animate-spin" />
+          </i>
         </div>
       )}
-    </div>
-  );
-}
 
-export default Digimons;
+      {error && <p className="mb-4 text-red-500">{error}</p>}
+      <div className="flex justify-between items-center border border-gray-300 rounded-md mb-6 px-4 py-6 bg-white w-100">
+        <div>
+          <button
+            onClick={() => setSelectedAttribute("all")}
+            className={`mr-4 px-3 py-1 border hansen-grotesk font-semibold !text-[.75rem] uppercase rounded-md cursor-pointer hover:bg-black hover:text-white hover:border-black ${
+            selectedAttribute === "all"
+              ? "bg-black text-white border-black"
+              : "border-[var(--neutral-color]"
+          }`}
+          >
+            All entities
+          </button>
+          <button
+            onClick={() => setSelectedAttribute("Vaccine")}
+            className={`mr-4 px-3 py-1 border hansen-grotesk font-semibold !text-[.75rem] uppercase rounded-md cursor-pointer hover:bg-black hover:text-white hover:border-black ${
+            selectedAttribute === "Vaccine"
+              ? "bg-black text-white border-black"
+              : "border-[var(--neutral-color]"
+          }`}
+          >
+            Vaccine
+          </button>
+          <button
+              onClick={() => setSelectedAttribute("Data")}
+            className={`mr-4 px-3 py-1 border hansen-grotesk font-semibold !text-[.75rem] uppercase rounded-md cursor-pointer hover:bg-black hover:text-white hover:border-black ${
+            selectedAttribute === "Data"
+              ? "bg-black text-white border-black"
+              : "border-[var(--neutral-color] !text-[var(--neutral-color]"
+          }`}
+          >
+            Data
+          </button>
+          <button
+            onClick={() => setSelectedAttribute("Virus")}
+            className={`mr-4 px-3 py-1 border hansen-grotesk font-semibold !text-[.75rem] uppercase rounded-md cursor-pointer hover:bg-black hover:text-white hover:border-black ${
+            selectedAttribute === "Virus"
+              ? "bg-black text-white border-black"
+              : "border-[var(--neutral-color] !text-[var(--neutral-color]"
+          }`}
+          >
+            Virus
+          </button>
+          <button
+            onClick={() => setSelectedAttribute("Free")}
+            className={`mr-4 px-3 py-1 border hansen-grotesk font-semibold !text-[.75rem] uppercase rounded-md cursor-pointer hover:bg-black hover:text-white hover:border-black ${
+            selectedAttribute === "Free"
+              ? "bg-black text-white border-black"
+              : "border-[var(--neutral-color] !text-[var(--neutral-color]"
+          }`}
+          >
+            Free
+          </button>
+        </div>
+        <div className="flex items-center gap-2">
+          <span className="uppercase jetbrains-mono text-[.75rem] text-[var(--neutral-color)]">
+            Display:
+          </span>
+          <button
+            onClick={() => setViewMode("grid")}
+            className="hover:bg-[var(--light-blue)] p-2 rounded-md"
+          >
+            <Grid2x2 />
+          </button>
+          <button
+            onClick={() => setViewMode("table")}
+            className="hover:bg-[var(--light-blue)] p-2 rounded-md"
+          >
+            <TableProperties />
+          </button>
+        </div>
+      </div>
+
+      <div
+        className={`grid gap-4 ${viewMode === "table" ? "grid-cols-1" : "grid-cols-1 sm:grid-cols-2 md:grid-cols-4 lg:grid-cols-4 "}`}
+      >
+        
+        {filteredDigimons.map((digimon) =>
+          viewMode === "grid" ? (
+            <DigimonGridCard
+              key={digimon.id}
+              name={digimon.name}
+              image={digimon.image}
+              number={digimon.id}
+              attributes={digimon.attributes}
+              levels={digimon.levels}
+              viewMode={viewMode}
+            />
+          ) : (
+            <DigimonTableCard
+              key={digimon.id}
+              name={digimon.name}
+              image={digimon.image}
+              number={digimon.id}
+              attributes={digimon.attributes}
+              levels={digimon.levels}
+              viewMode={viewMode}
+            />
+          ),
+        )}
+      </div>
+      <div className="flex justify-between items-center gap-4 mt-6 bg-white px-4 py-6 rounded-md border border-gray-300">
+        <div className="flex justify-center items-center mx-auto gap-4">
+          <button
+            disabled={page === 0}
+            onClick={() => setPage(0)}
+            className="p-1 border border-gray-300 rounded-md cursor-pointer hover:bg-[var(--secondary-color)] hover:text-white hover:border-[var(--secondary-color)]"
+          >
+            <ChevronsLeft />
+          </button>
+          <button
+            disabled={page === 0}
+            onClick={() => setPage((prev) => prev - 1)}
+            className="p-1 border border-gray-300 rounded-md cursor-pointer hover:bg-[var(--secondary-color)] hover:text-white hover:border-[var(--secondary-color)]"
+          >
+            <ChevronLeft />
+          </button>
+          {visiblePages.map((pageNumber) => (
+            <button
+              key={pageNumber}
+              onClick={() => setPage(pageNumber)}
+              className={
+                page === pageNumber
+                  ? "font-bold border px-3 py-1 bg-[var(--secondary-color)] text-white rounded-md"
+                  : "px-3 py-1 border border-gray-300 rounded-md cursor-pointer hover:bg-[var(--secondary-color)] hover:text-white hover:border-[var(--secondary-color)]"
+              }
+            >
+              {pageNumber + 1}
+            </button>
+          ))}
+          <button
+            disabled={pageInfo ? page >= pageInfo.totalPages - 1 : true}
+            onClick={() => setPage((prev) => prev + 1)}
+            className="p-1 border border-gray-300 rounded-md cursor-pointer hover:bg-[var(--secondary-color)] hover:text-white hover:border-[var(--secondary-color)]"
+          >
+            <ChevronRight />
+          </button>
+          <button
+            disabled={pageInfo ? page >= pageInfo.totalPages - 1 : true}
+            onClick={() => pageInfo && setPage(pageInfo.totalPages - 1)}
+            className="p-1 border border-gray-300 rounded-md cursor-pointer hover:bg-[var(--secondary-color)] hover:text-white hover:border-[var(--secondary-color)]"
+          >
+            <ChevronsRight />
+          </button>
+        </div>
+      </div>
+    </section>
+  );
+};
+
+export default Digimons2;
