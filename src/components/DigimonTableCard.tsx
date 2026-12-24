@@ -1,96 +1,92 @@
-import { useState } from "react";
-import bwLogo from "../assets/bw-logo.svg";
+import DigimonThumbnail from "./DigimonThumbnail";
+import ViewDetailsButton from "./ViewDetailsButton";
+import { useDigimonDetail } from "../hooks/useDigimonDetail";
+import { useInView } from "../hooks/useInView";
+import type { DigimonSummary } from "../services/digimonApi";
 
-type DigimonTableCardProps = {
-  name: string;
-  image: string;
-  number: number;
-  attributes: {
-    id: number;
-    attribute: string;
-  }[];
-  levels: {
-    id: number;
-    level: string;
-  }[];
-  viewMode: "grid" | "table";
+type DigimonCardProps = {
+  digimon: DigimonSummary;
+  onOpen: (digimon: DigimonSummary) => void;
 };
 
-const DigimonTableCard = ({
-  name,
-  image,
-  number,
-  attributes,
-  levels,
-}: DigimonTableCardProps) => {
-  const [imageLoaded, setImageLoaded] = useState(false);
+const TagGroup = ({
+  title,
+  tags,
+}: {
+  title: string;
+  tags: { id: number; label: string }[];
+}) => (
+  <div className="mr-2 flex flex-col items-start justify-start">
+    <h4 className="hanken-grotesk uppercase text-[0.75rem] font-semibold text-[var(--neutral-color)] mb-2">
+      {title}
+    </h4>
+    <div className="flex flex-wrap items-center gap-2">
+      {tags.map((tag) => (
+        <span
+          key={tag.id}
+          className="jetbrains-mono text-[0.7rem] leading-none border border-[var(--neutral-color)] p-1"
+        >
+          {tag.label}
+        </span>
+      ))}
+    </div>
+  </div>
+);
+
+const DigimonTableCard = ({ digimon, onOpen }: DigimonCardProps) => {
+  const { ref, inView } = useInView<HTMLDivElement>();
+  const { detail, failed } = useDigimonDetail(digimon.id, inView);
+
+  const levels = detail?.levels ?? [];
+  const attributes = detail?.attributes ?? [];
 
   return (
-    <div className="bg-white flex justify-between items-center border border-gray-200 px-6 py-4  rounded-lg hover:shadow-lg transition-shadow w-full min-w-[unset]">
+    <div
+      ref={ref}
+      className="group relative bg-white flex justify-between items-center gap-4 border border-gray-200 px-6 py-4 rounded-lg hover:shadow-lg hover:border-black transition w-full"
+    >
       <div className="flex gap-4">
-        {!imageLoaded && (
-          <div className="w-auto h-[80px] flex items-center justify-center">
-            <div className="flex flex-col items-center justify-center animate-pulse bg-gray-300 h-full w-full rounded-lg">
-              <img
-                src={bwLogo}
-                alt={`Loading ${name} image`}
-                className="h-8 w-auto mx-auto"
-              />
-            </div>
-          </div>
-        )}
-        <img
-          className={`w-auto h-[80px] object-cover border border-gray-300 p-2 rounded-lg ${imageLoaded ? "block" : "hidden"}`}
-          onLoad={() => setImageLoaded(true)}
-          src={image}
-          alt={name}
+        <DigimonThumbnail
+          name={digimon.name}
+          image={digimon.image}
+          size="table"
         />
         <div className="flex flex-col justify-center items-start">
           <h3 className="hanken-grotesk uppercase text-[1.25rem] mb-0">
-            {name}
+            {digimon.name}
           </h3>
 
-          <span className="jetbrains-mono text-[0.875rem] text-[var(--neutral-color)] text-right block">
-            #00{number}
+          <span className="jetbrains-mono text-[0.875rem] text-[var(--neutral-color)] block">
+            #00{digimon.id}
           </span>
         </div>
       </div>
 
-      <div className="flex flex-wrap items-center justify-center gap-2">
-        {levels?.map((level) => (
-          <div key={level.id} className="mr-2 flex flex-col items-start justify-start">
-            <h4 className="hanken-grotesk uppercase text-[0.75rem] font-semibold text-[var(--neutral-color)] mb-2">
-              Level
-            </h4>
-            <div>
-              <span className="jetbrains-mono text-[0.7rem] leading-none border border-[var(--neutral-color)] p-1 hover:bg-black hover:text-white transition-colors">
-                {level.level}
-              </span>
-            </div>
-          </div>
-        ))}
-        <div>
-          <div className="mr-2 flex flex-col items-start justify-start">
-            {attributes.length > 0 ? (
-              <h4 className="hanken-grotesk uppercase text-[0.75rem] font-semibold text-[var(--neutral-color)] mb-2">
-                Attribute
-              </h4>
-            ) : (
-              ""
-            )}
-            <div className="flex flex-wrap items-center justify-center gap-2">
-              {attributes?.map((attribute) => (
-                <div key={attribute.id}>
-                <span
-                  className="jetbrains-mono text-[0.7rem] leading-none border border-[var(--neutral-color)] p-1 hover:bg-black hover:text-white transition-colors"
-                >
-                  {attribute.attribute}
-                </span>
-                </div>
-              ))}
-            </div>
-          </div>
+      <div className="flex flex-wrap items-center justify-end gap-x-6 gap-y-3">
+        <div className="flex flex-wrap items-start justify-end gap-2">
+          {!detail && !failed && (
+            <span className="h-10 w-32 rounded bg-gray-200 animate-pulse" />
+          )}
+          {levels.length > 0 && (
+            <TagGroup
+              title="Level"
+              tags={levels.map(({ id, level }) => ({ id, label: level }))}
+            />
+          )}
+          {attributes.length > 0 && (
+            <TagGroup
+              title="Attribute"
+              tags={attributes.map(({ id, attribute }) => ({
+                id,
+                label: attribute,
+              }))}
+            />
+          )}
         </div>
+        <ViewDetailsButton
+          name={digimon.name}
+          onClick={() => onOpen(digimon)}
+        />
       </div>
     </div>
   );

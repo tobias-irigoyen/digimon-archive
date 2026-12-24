@@ -1,74 +1,63 @@
-import { useState } from "react";
-import bwLogo from "../assets/bw-logo.svg";
+import DigimonThumbnail from "./DigimonThumbnail";
+import ViewDetailsButton from "./ViewDetailsButton";
+import { useDigimonDetail } from "../hooks/useDigimonDetail";
+import { useInView } from "../hooks/useInView";
+import type { DigimonSummary } from "../services/digimonApi";
 
-type DigimonGridCardProps = {
-  name: string;
-  image: string;
-  number: number;
-  attributes: {
-    id: number;
-    attribute: string;
-  }[];
-  levels: {
-    id: number;
-    level: string;
-  }[];
-  viewMode: "grid" | "table";
+type DigimonCardProps = {
+  digimon: DigimonSummary;
+  onOpen: (digimon: DigimonSummary) => void;
 };
 
-const DigimonGridCard = ({
-  name,
-  image,
-  number,
-  attributes,
-  levels,
-}: DigimonGridCardProps) => {
-  const [imageLoaded, setImageLoaded] = useState(false);
+const tagClass =
+  "jetbrains-mono text-[0.7rem] border border-[var(--neutral-color)] px-1 py-0";
+
+const DigimonGridCard = ({ digimon, onOpen }: DigimonCardProps) => {
+  const { ref, inView } = useInView<HTMLDivElement>();
+  const { detail, failed } = useDigimonDetail(digimon.id, inView);
 
   return (
     <div
-      className={`bg-white border border-gray-200 p-6 rounded-lg hover:shadow-lg transition-shadow min-w-[250px] w-[250px]`}
+      ref={ref}
+      className="group relative flex flex-col bg-white border border-gray-200 p-6 rounded-lg hover:shadow-lg hover:border-black transition min-w-[250px] w-[250px]"
     >
-      {!imageLoaded && (
-        <div className="w-auto h-[165px] flex items-center justify-center">
-          <div className="flex flex-col items-center justify-center animate-pulse bg-gray-300 h-full w-full rounded-lg">
-            <img src={bwLogo} alt={`Loading ${name} image`} className="h-12 w-auto mx-auto" />
-          </div>
-        </div>
-      )}
-
-      <img
-        src={image}
-        alt={name}
-        onLoad={() => setImageLoaded(true)}
-        className={`w-auto h-[165px] object-cover mb-4 mx-auto border border-gray-300 p-6 rounded-lg ${
-          imageLoaded ? "block" : "hidden"
-        }`}
-      />
+      <div className="mb-4">
+        <DigimonThumbnail
+          name={digimon.name}
+          image={digimon.image}
+          size="grid"
+        />
+      </div>
 
       <span className="jetbrains-mono text-[0.875rem] text-[var(--neutral-color)] text-right block">
-        #00{number}
+        #00{digimon.id}
       </span>
 
-      <h3 className="hanken-grotesk uppercase text-[1.125rem] mb-3">{name}</h3>
+      <h3 className="hanken-grotesk uppercase text-[1.125rem] mb-3">
+        {digimon.name}
+      </h3>
 
-      <div className="flex flex-wrap gap-4">
-        {levels?.map((level) => (
-          <span
-            key={level.id}
-            className="jetbrains-mono text-[0.7rem] border border-[var(--neutral-color)] px-1 py-0 hover:bg-black hover:text-white transition-colors"
-          >
+      <div className="flex flex-wrap items-start gap-4 min-h-[1.3rem]">
+        {!detail && !failed && (
+          <span className="h-[1.2rem] w-24 rounded bg-gray-200 animate-pulse" />
+        )}
+        {detail?.levels?.map((level) => (
+          <span key={level.id} className={tagClass}>
             {level.level}
           </span>
         ))}
-        {attributes?.map((attribute) => (
-          <span
-            key={attribute.id}
-            className="jetbrains-mono text-[0.7rem] border border-[var(--neutral-color)] px-1 py-0 hover:bg-black hover:text-white transition-colors"
-          >
+        {detail?.attributes?.map((attribute) => (
+          <span key={attribute.id} className={tagClass}>
             {attribute.attribute}
           </span>
         ))}
+      </div>
+
+      <div className="mt-auto pt-5 flex justify-end">
+        <ViewDetailsButton
+          name={digimon.name}
+          onClick={() => onOpen(digimon)}
+        />
       </div>
     </div>
   );

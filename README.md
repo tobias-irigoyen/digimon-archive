@@ -15,7 +15,9 @@ A web application built with React that allows users to browse, filter, and expl
 ## ✨ Features
 
 * Browse Digimon data fetched from the Digi-API
+* Search the whole archive by name or number
 * Filter Digimon by attributes
+* Detail modal with the enlarged image, profile, skills and evolutions
 * Paginated Digimon listing
 * Switch between Grid View and Table View
 * Individual Digimon cards displaying:

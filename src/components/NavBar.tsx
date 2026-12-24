@@ -26,7 +26,7 @@ export const NavBar = () => {
                 to={item.path}
                 className={({ isActive }) =>
                   isActive
-                    ? "text-blue-400 font-bold"
+                    ? "text-black font-bold"
                     : "text-[var(--primary-color)] hover:border-b-2 hover:border-[var(--primary-color)] pb-1"
                 }
               >
